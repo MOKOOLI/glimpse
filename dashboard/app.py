@@ -70,7 +70,9 @@ def build_input_vector(
             f"مثلاً یکی از این نام‌ها را امتحان کن: {features[:5]}"
         )
 
-    vec = np.zeros(len(features), dtype=float)
+    # Unreported measurements remain missing; the fitted pipeline imputes them.
+    # A missing assay is not equivalent to a measured zero.
+    vec = np.full(len(features), np.nan, dtype=float)
     idx = {name: i for i, name in enumerate(features)}
     for k in known:
         vec[idx[k]] = user_values[k]
@@ -86,13 +88,26 @@ def main():
     model, features = load_model()
     metrics = load_metrics()
 
+    st.warning(
+        "Glimpse is a research decision-support prototype, not a diagnostic device. "
+        "Predictions require review by qualified laboratory and clinical professionals."
+    )
+    if not metrics.get("patient_level_split", False):
+        st.error(
+            "اعتبارسنجی مدل ذخیره‌شده هنوز patient-level نیست. "
+            "عدد AUC فعلی صرفاً نتیجه تاریخی تقسیم نمونه‌ای است و برای ادعای عملکرد بالینی معتبر نیست."
+        )
+
     if model is None or not features:
         st.error("مدل یافت نشد. ابتدا `python -m glimpse.cli train` را اجرا کنید.")
         st.stop()
 
     # کارت‌های بالای صفحه
     col1, col2, col3 = st.columns(3)
-    col1.metric("AUC (CV)", f"{metrics.get('auc_mean', 0):.3f}")
+    col1.metric(
+        "Patient-grouped AUC" if metrics.get("patient_level_split", False) else "Legacy AUC (unvalidated)",
+        f"{metrics.get('auc_mean', 0):.3f}",
+    )
     col2.metric(
         "95% CI",
         f"[{metrics.get('auc_ci95', [0, 0])[0]:.3f}, {metrics.get('auc_ci95', [0, 0])[1]:.3f}]",
@@ -139,9 +154,18 @@ def main():
                         f"این نام‌ها با مدل مطابقت نداشتند و نادیده گرفته شدند: {unknown[:5]}"
                     )
 
-                st.success(f"✅ {len(user_values) - len(unknown)} مقدار معتبر دریافت شد.")
+                coverage = float(np.isfinite(input_vector).mean())
+                st.success(
+                    f"مقادیر شناخته‌شده: {len(user_values) - len(unknown)} از {len(features)} "
+                    f"ویژگی مدل | پوشش: {coverage:.1%}"
+                )
+                if coverage < 0.80:
+                    st.warning(
+                        "پوشش داده کمتر از ۸۰٪ است؛ برای جلوگیری از برآورد ناپایدار، "
+                        "پیش‌بینی انجام نمی‌شود. فایل کامل‌تر خروجی آزمایشگاه را وارد کنید."
+                    )
 
-                if st.button("پیش‌بینی", type="primary"):
+                if st.button("پیش‌بینی", type="primary", disabled=coverage < 0.80):
                     proba = model.predict_proba(input_vector)[:, 1][0]
                     st.metric("احتمال بیماری", f"{proba:.3f}")
                     log_prediction(risk_score=float(proba))
