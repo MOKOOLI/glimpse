@@ -6,23 +6,25 @@ import pandas as pd
 
 def apply_patient_mapping(samples: pd.DataFrame, mapping: pd.DataFrame) -> pd.DataFrame:
     """Attach pseudonymous patient IDs using an explicit one-row-per-sample map."""
-    required_samples = {"sample_id"}
-    required_mapping = {"sample_id", "patient_id"}
-    if not required_samples.issubset(samples.columns):
+    if "sample_id" not in samples.columns:
         raise ValueError("Dataset must contain sample_id before patient mapping")
-    if not required_mapping.issubset(mapping.columns):
+    if not {"sample_id", "patient_id"}.issubset(mapping.columns):
         raise ValueError("Mapping CSV must contain sample_id and patient_id")
-    if samples["sample_id"].isna().any() or mapping["sample_id"].isna().any():
+
+    sample_keys = samples["sample_id"].astype("string").str.strip()
+    mapping_keys = mapping["sample_id"].astype("string").str.strip()
+    patient_keys = mapping["patient_id"].astype("string").str.strip()
+    if sample_keys.isna().any() or sample_keys.eq("").any() or mapping_keys.isna().any() or mapping_keys.eq("").any():
         raise ValueError("sample_id cannot be empty")
-    if mapping["patient_id"].isna().any() or mapping["patient_id"].astype(str).str.strip().eq("").any():
+    if patient_keys.isna().any() or patient_keys.eq("").any():
         raise ValueError("patient_id cannot be empty")
-    if samples["sample_id"].duplicated().any():
+    if sample_keys.duplicated().any():
         raise ValueError("Dataset contains duplicate sample_id values")
-    if mapping["sample_id"].duplicated().any():
+    if mapping_keys.duplicated().any():
         raise ValueError("Mapping must contain exactly one row per sample_id")
 
-    sample_ids = set(samples["sample_id"].astype(str))
-    mapped_ids = set(mapping["sample_id"].astype(str))
+    sample_ids = set(sample_keys)
+    mapped_ids = set(mapping_keys)
     missing = sorted(sample_ids - mapped_ids)
     if missing:
         raise ValueError(
@@ -30,9 +32,10 @@ def apply_patient_mapping(samples: pd.DataFrame, mapping: pd.DataFrame) -> pd.Da
             f"(examples: {missing[:5]})"
         )
 
-    lookup = dict(zip(mapping["sample_id"].astype(str), mapping["patient_id"].astype(str).str.strip()))
+    lookup = dict(zip(mapping_keys, patient_keys))
     result = samples.copy()
-    result["patient_id"] = result["sample_id"].astype(str).map(lookup)
+    result["sample_id"] = sample_keys
+    result["patient_id"] = result["sample_id"].map(lookup)
     if result["patient_id"].isna().any():
         raise RuntimeError("Patient mapping unexpectedly produced missing IDs")
     return result
