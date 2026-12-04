@@ -9,4 +9,4 @@ uvicorn
 matplotlib
 seaborn
 python-multipart
-joblib
+joblib\npyteomics>=4.7\n
