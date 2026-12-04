@@ -56,7 +56,10 @@ def _clean_features(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, list[str]
     if y_series.isna().any() or not set(y_series.unique()).issubset({0, 1}):
         raise ValueError("label must contain only binary values 0 and 1")
     y = y_series.astype(int).to_numpy()
-    groups = df[GROUP_COL].astype(str).to_numpy()
+    groups_series = df[GROUP_COL].astype(str).str.strip()
+    if groups_series.eq("").any():
+        raise ValueError("patient_id cannot be empty")
+    groups = groups_series.to_numpy()
 
     group_labels = pd.DataFrame({GROUP_COL: groups, LABEL_COL: y}).groupby(GROUP_COL)[LABEL_COL].nunique()
     if (group_labels > 1).any():
