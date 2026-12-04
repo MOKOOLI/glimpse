@@ -1,14 +1,12 @@
 """FastAPI service exposing validated Glimpse predictions."""
 from __future__ import annotations
 
-import json
-from pathlib import Path
 import numpy as np
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from glimpse.explain.shap_explainer import explain_sample
-from glimpse.models.trainer import METRICS_PATH, load_model
+from glimpse.models.trainer import load_model
 
 app = FastAPI(
     title="Glimpse API",
