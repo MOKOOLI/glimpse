@@ -29,7 +29,7 @@ Rare metabolic disorders often take months to years to diagnose. Mass spectromet
 
 👉 **[Try the live app here](https://glimpse-utewutpspwnhkaigecpk8f.streamlit.app/)** 👈
 
-*(Note: The live demo uses **synthetic data** to demonstrate the end-to-end pipeline. The architecture is ready to be trained on real clinical data. See the [Disclaimer](#️-disclaimer--dataset) below.)*
+*(Note: The live demo uses **synthetic data** to demonstrate the end-to-end pipeline. The architecture is ready to be trained on real clinical data. See [Research-only status](#research-only-status) below.)*
 
 ---
 
@@ -55,21 +55,15 @@ Raw mzML/mzXML (or Tabular Peaks)
    ├── Batch CLI
    └── n8n alert workflow
 
-## Dataset & Model Performance
+## Dataset & Historical Model Metrics
 
 - **Source:** Miller et al. 2015 (JIMD) supplementary dataset — 88 samples
   (18 MSUD, 70 no-diagnosis), 1203 metabolite features.
-- **Model:** XGBoost (5-fold stratified CV). A Logistic Regression baseline
-  also reaches AUC = 1.0 on the same data.
-- **AUC = 1.0 is not data leakage:**
-  - Permutation test (shuffled labels) → AUC ≈ 0.49.
-  - The separation is driven by canonical MSUD biomarkers with large effect
-    sizes: `allo-isoleucine` (Δ mean = +8.1), `4-methyl-2-oxopentanoate`,
-    `alpha-hydroxyisovalerate`, `isovalerylcarnitine (C5)`,
-    `hydroxyisovaleroylcarnitine (C5)`, `isoleucine`.
-- **Caveat:** Small single-center cohort (n=88). AUC = 1.0 is not expected on
-  external cohorts. Clinical use requires external validation, which is not
-  included here.
+- **Historical result:** The committed metrics report AUC = 1.0, but that score was generated using sample-level stratified cross-validation. It is not a patient-independent estimate.
+- **No clinical performance claim:** A high score on this small dataset does not establish generalization, calibration, sensitivity at a clinically chosen threshold, or clinical utility.
+- **Required before retraining:** Supply a verified `patient_id` for every sample. The current public-data conversion preserves source `sample_id` values but does not infer patient identity from them. Never substitute row numbers or sample IDs for verified patient IDs.
+- **Current validation implementation:** `StratifiedGroupKFold` keeps all samples from a patient in one fold, checks for conflicting patient labels, and records the group-based validation method in `models/metrics.json`. Training fails closed if patient grouping is absent or insufficient.
+- **Clinical limitation:** This is a research prototype. It is not a diagnostic device and must not be used to make patient-care decisions. Independent external validation, calibration, analytical validation, and prospective clinical evaluation are required.
 
 ## Validation and safe data handling
 
