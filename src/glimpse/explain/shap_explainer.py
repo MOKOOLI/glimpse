@@ -11,8 +11,8 @@ def explain_sample(model, features: list[str], x: np.ndarray, top_k: int = 5) ->
     values = np.asarray(x, dtype=float).reshape(-1)
     if values.shape[0] != len(features):
         raise ValueError(f"Expected {len(features)} features, got {values.shape[0]}")
-    if not np.isfinite(values).all():
-        raise ValueError("Input features must all be finite")
+    if np.isinf(values).any():
+        raise ValueError("Input features cannot contain infinite values")
     if top_k < 1:
         raise ValueError("top_k must be at least 1")
 
@@ -40,7 +40,7 @@ def explain_sample(model, features: list[str], x: np.ndarray, top_k: int = 5) ->
         {
             "feature": features[i],
             "shap_value": round(float(contributions[i]), 6),
-            "feature_value": round(float(values[i]), 6),
+            "feature_value": round(float(values[i]), 6) if np.isfinite(values[i]) else None,
         }
         for i in order
     ]
