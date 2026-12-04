@@ -15,7 +15,7 @@ def test_predict_request_rejects_non_finite_values():
 def test_predict_endpoint_requires_exact_feature_count(monkeypatch):
     monkeypatch.setattr(api, "_model", object())
     monkeypatch.setattr(api, "_features", ["a", "b"])
-    with pytest.raises(Exception) as exc:
+    with pytest.raises(HTTPException) as exc:
         api.predict(api.PredictRequest(features=[1.0]))
     assert getattr(exc.value, "status_code", None) == 422
 
