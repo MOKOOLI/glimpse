@@ -5,7 +5,7 @@ description = "Early detection of rare metabolic diseases from LC-HR-MS spectra"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Mohsen Koolivand", email = "mkoolivand14@gmail.com" }]
-license = { text = "MIT" }
+license = "MIT"
 dependencies = [
     "numpy>=1.24",
     "pandas>=2.0",
@@ -19,6 +19,7 @@ dependencies = [
     "seaborn>=0.13",
     "python-multipart>=0.0.9",
     "pyteomics>=4.7",
+    "lxml>=4.9",
 ]
 
 [project.optional-dependencies]
