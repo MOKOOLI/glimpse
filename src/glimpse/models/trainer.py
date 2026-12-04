@@ -105,7 +105,7 @@ def train(df: pd.DataFrame, n_splits: int = 5) -> dict:
     metrics = {
         "auc_mean": float(np.mean(scores)),
         "auc_std": float(np.std(scores)),
-        "auc_ci95": [float(np.percentile(scores, 2.5)), float(np.percentile(scores, 97.5))],
+        "auc_fold_range": [float(np.min(scores)), float(np.max(scores))],
         "n_samples": int(len(df)),
         "n_patients": int(len(np.unique(groups))),
         "n_features": int(len(feature_names)),
