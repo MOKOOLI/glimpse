@@ -17,7 +17,8 @@ dependencies = [
     "streamlit>=1.30",
     "matplotlib>=3.7",
     "seaborn>=0.13",
-    "python-multipart>=0.0.9",\n    "pyteomics>=4.7",
+    "python-multipart>=0.0.9",
+    "pyteomics>=4.7",
 ]
 
 [project.optional-dependencies]
