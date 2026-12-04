@@ -94,9 +94,16 @@ python -m pip install -e ".[dev]"
 pytest -q
 ```
 
-For patient-grouped training, the input CSV must include `label`, `patient_id`, and numeric metabolite columns:
+For patient-grouped training, the input CSV must include `label`, `patient_id`, and numeric metabolite columns. If the source file has only `sample_id`, first prepare a verified, pseudonymous mapping CSV with exactly two columns: `sample_id,patient_id`. Then run:
 
 ```bash
+python -m glimpse.cli map-patients \\
+  --input data/real/real_dataset.csv \\
+  --mapping data/real/sample_patient_mapping.csv \\
+  --out data/real/verified_training.csv
+
 python -m glimpse.cli train --input data/real/verified_training.csv
 ```
+
+The mapping utility refuses duplicate sample IDs, missing patient IDs, and incomplete mappings. Use pseudonymous patient codes; never place names, national IDs, or other direct identifiers in the mapping file.
 
