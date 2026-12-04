@@ -38,6 +38,8 @@ def test_preprocess_handles_named_metabolites_and_preserves_missing_values():
     assert out["patient_id"].tolist() == ["p1", "p2"]
     assert out["label"].tolist() == [1, 0]
     assert np.isnan(out.loc[1, "allo-isoleucine"])
+    assert out.loc[0, "allo-isoleucine"] == 10.0
+    assert out.loc[0, "valine"] == 5.0
 
 
 def test_preprocess_rejects_empty_feature_matrix():
