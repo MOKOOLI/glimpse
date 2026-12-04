@@ -66,10 +66,8 @@ def _prepare_dataframe(path: Path) -> pd.DataFrame:
     if "label" not in df.columns:
         raise ValueError(f"Dataset {path} must contain a 'label' column (0 or 1).")
         
-    # اگر ستون patient_id وجود نداشت، یک ستون موقت بساز (برای GroupKFold)
-    if "patient_id" not in df.columns:
-        df["patient_id"] = df.index
-
+    # Never synthesize patient IDs from row numbers: that would create false
+    # patient-level validation and conceal repeated samples from the same person.
     df = preprocess(df)
     df = build_features(df)
     return df
