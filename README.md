@@ -19,8 +19,8 @@ Rare metabolic disorders often take months to years to diagnose. Mass spectromet
 
 ### ✨ Key Features
 - **Explainable AI (XAI):** Every prediction is accompanied by SHAP-based feature attributions. No black boxes.
-- **Honest Evaluation:** Patient-level splitting (GroupKFold) to prevent data leakage.
-- **Production-Ready:** REST API (FastAPI), Interactive Dashboard (Streamlit), Docker support, and CI/CD.
+- **Leakage-aware validation:** Stratified patient-group splitting is enforced when verified patient IDs are available; training refuses to fabricate patient IDs from sample rows.
+- **Research prototype:** REST API (FastAPI), interactive dashboard (Streamlit), Docker-oriented deployment, and automated tests.
 - **Workflow Automation:** Integrated n8n workflow to send real-time alerts for high-risk cases.
 
 ---
@@ -29,7 +29,7 @@ Rare metabolic disorders often take months to years to diagnose. Mass spectromet
 
 👉 **[Try the live app here](https://glimpse-utewutpspwnhkaigecpk8f.streamlit.app/)** 👈
 
-*(Note: The live demo uses **synthetic data** to demonstrate the end-to-end pipeline. The architecture is ready to be trained on real clinical data. See the [Disclaimer](#️-disclaimer--dataset) below.)*
+*(Note: The live demo uses **synthetic data** to demonstrate the end-to-end pipeline. The architecture is ready to be trained on real clinical data. See [Research-only status](#research-only-status) below.)*
 
 ---
 
@@ -55,18 +55,49 @@ Raw mzML/mzXML (or Tabular Peaks)
    ├── Batch CLI
    └── n8n alert workflow
 
-## Dataset & Model Performance
+## Dataset & Historical Model Metrics
 
 - **Source:** Miller et al. 2015 (JIMD) supplementary dataset — 88 samples
   (18 MSUD, 70 no-diagnosis), 1203 metabolite features.
-- **Model:** XGBoost (5-fold stratified CV). A Logistic Regression baseline
-  also reaches AUC = 1.0 on the same data.
-- **AUC = 1.0 is not data leakage:**
-  - Permutation test (shuffled labels) → AUC ≈ 0.49.
-  - The separation is driven by canonical MSUD biomarkers with large effect
-    sizes: `allo-isoleucine` (Δ mean = +8.1), `4-methyl-2-oxopentanoate`,
-    `alpha-hydroxyisovalerate`, `isovalerylcarnitine (C5)`,
-    `hydroxyisovaleroylcarnitine (C5)`, `isoleucine`.
-- **Caveat:** Small single-center cohort (n=88). AUC = 1.0 is not expected on
-  external cohorts. Clinical use requires external validation, which is not
-  included here.
+- **Historical result:** The committed metrics report AUC = 1.0, but that score was generated using sample-level stratified cross-validation. It is not a patient-independent estimate.
+- **No clinical performance claim:** A high score on this small dataset does not establish generalization, calibration, sensitivity at a clinically chosen threshold, or clinical utility.
+- **Required before retraining:** Supply a verified `patient_id` for every sample. The current public-data conversion preserves source `sample_id` values but does not infer patient identity from them. Never substitute row numbers or sample IDs for verified patient IDs.
+- **Current validation implementation:** `StratifiedGroupKFold` keeps all samples from a patient in one fold, checks for conflicting patient labels, and records the group-based validation method in `models/metrics.json`. Training fails closed if patient grouping is absent or insufficient.
+- **Clinical limitation:** This is a research prototype. It is not a diagnostic device and must not be used to make patient-care decisions. Independent external validation, calibration, analytical validation, and prospective clinical evaluation are required.
+
+## Validation and safe data handling
+
+### Patient-level split is mandatory
+
+The training command now requires a verified `patient_id` column. Multiple samples from one patient must share the same identifier and diagnosis. The model uses `StratifiedGroupKFold`; it checks that train/test folds do not share patient IDs and refuses conflicting labels or folds without both classes.
+
+The Miller conversion script preserves the original `sample_id`, but does **not** pretend that a sample identifier is a patient identifier. If the source data provider supplies a patient-to-sample mapping, join that verified mapping into the training CSV as `patient_id`. Without it, the training command intentionally stops.
+
+### Missing measurements
+
+Preprocessing distinguishes raw fixed-width `mz_*` spectra from already-quantified named-metabolite tables. Baseline correction, total-ion normalization, and log transform are applied only to raw binned spectra; named metabolite abundance tables are preserved rather than being subjected to an unverified second normalization. Metadata columns are preserved, and missing values stay missing for fold-local model imputation. A missing measurement is not silently converted to a measured zero. The dashboard requires at least 80% feature coverage before generating a research score and supports a one-row CSV upload.
+
+### Research-only status
+
+The currently committed model metrics are historical sample-level results and are not patient-independent validation. The dashboard labels them accordingly. Do not interpret risk scores as diagnoses or use the prototype to guide clinical decisions. Do not upload directly identifiable patient information to the public demo.
+
+### Local development
+
+```bash
+python -m pip install -e ".[dev]"
+pytest -q
+```
+
+For patient-grouped training, the input CSV must include `label`, `patient_id`, and numeric metabolite columns. If the source file has only `sample_id`, first prepare a verified, pseudonymous mapping CSV with exactly two columns: `sample_id,patient_id`. Then run:
+
+```bash
+python -m glimpse.cli map-patients \\
+  --input data/real/real_dataset.csv \\
+  --mapping data/real/sample_patient_mapping.csv \\
+  --out data/real/verified_training.csv
+
+python -m glimpse.cli train --input data/real/verified_training.csv
+```
+
+The mapping utility refuses duplicate sample IDs, missing patient IDs, and incomplete mappings. Use pseudonymous patient codes; never place names, national IDs, or other direct identifiers in the mapping file.
+

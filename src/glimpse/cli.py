@@ -13,6 +13,7 @@ from glimpse.preprocessing.pipeline import preprocess
 from glimpse.features.engineering import build_features
 from glimpse.models.trainer import train, load_model
 from glimpse.preprocessing.extractor import build_dataset_from_directory
+from glimpse.data_mapping import apply_patient_mapping
 
 def _cmd_generate(args: argparse.Namespace) -> None:
     """Generate synthetic demo data (kept for quick testing)."""
@@ -20,7 +21,10 @@ def _cmd_generate(args: argparse.Namespace) -> None:
     n, n_features = args.n, args.n_features
     mz_names = [f"mz_{i:04d}" for i in range(n_features)]
 
-    y = rng.integers(0, 2, size=n)
+    n_patients = (n + 1) // 2
+    patient_labels = rng.integers(0, 2, size=n_patients)
+    y = np.repeat(patient_labels, 2)[:n]
+    patient_ids = np.repeat(np.arange(n_patients), 2)[:n]
     X = rng.gamma(shape=2.0, scale=1.0, size=(n, n_features))
     signal_bins = [3, 17, 42, 88]
     for i, label in enumerate(y):
@@ -30,7 +34,7 @@ def _cmd_generate(args: argparse.Namespace) -> None:
 
     df = pd.DataFrame(X, columns=mz_names)
     df["label"] = y
-    df["patient_id"] = np.arange(n) // 2
+    df["patient_id"] = patient_ids
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -48,7 +52,20 @@ def _cmd_extract(args: argparse.Namespace) -> None:
 
     # خواندن فایل لیبل‌ها (فرض بر این است که یک فایل CSV با ستون‌های filename و label است)
     labels_df = pd.read_csv(labels_file)
-    labels_dict = dict(zip(labels_df['filename'], labels_df['label']))
+    required = {"filename", "label"}
+    if not required.issubset(labels_df.columns):
+        raise ValueError("Labels CSV must contain filename and label columns")
+    if "patient_id" in labels_df.columns:
+        labels_dict = {
+            row["filename"]: {
+                "label": row["label"],
+                "patient_id": row["patient_id"],
+            }
+            for _, row in labels_df.iterrows()
+        }
+    else:
+        labels_dict = dict(zip(labels_df["filename"], labels_df["label"]))
+        print("WARNING: No patient_id mapping supplied; output cannot be used for patient-level training.")
     
     print(f"Found {len(labels_dict)} labels. Starting extraction...")
     df = build_dataset_from_directory(data_dir, labels_dict)
@@ -58,6 +75,17 @@ def _cmd_extract(args: argparse.Namespace) -> None:
     df.to_csv(out_path, index=False)
     print(f"✅ Extracted real data from mzML files → {out_path}")
 
+def _cmd_map_patients(args: argparse.Namespace) -> None:
+    """Attach verified pseudonymous patient IDs to sample-level data."""
+    samples = pd.read_csv(args.input)
+    mapping = pd.read_csv(args.mapping)
+    mapped = apply_patient_mapping(samples, mapping)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    mapped.to_csv(out, index=False)
+    print(f"Added verified patient IDs for {len(mapped)} samples → {out}")
+
+
 def _prepare_dataframe(path: Path) -> pd.DataFrame:
     """Load and preprocess a dataset."""
     df = pd.read_csv(path)
@@ -66,10 +94,8 @@ def _prepare_dataframe(path: Path) -> pd.DataFrame:
     if "label" not in df.columns:
         raise ValueError(f"Dataset {path} must contain a 'label' column (0 or 1).")
         
-    # اگر ستون patient_id وجود نداشت، یک ستون موقت بساز (برای GroupKFold)
-    if "patient_id" not in df.columns:
-        df["patient_id"] = df.index
-
+    # Never synthesize patient IDs from row numbers: that would create false
+    # patient-level validation and conceal repeated samples from the same person.
     df = preprocess(df)
     df = build_features(df)
     return df
@@ -117,6 +143,13 @@ def main(argv: list[str] | None = None) -> int:
     p_ext.add_argument("--labels-file", type=str, required=True, help="CSV file mapping filenames to labels")
     p_ext.add_argument("--out", type=str, default="data/real/real_dataset.csv")
     p_ext.set_defaults(func=_cmd_extract)
+
+    # اتصال شناسه بیمار فقط از فایل mapping تأییدشده؛ شناسه نمونه جایگزین patient_id نیست.
+    p_map = sub.add_parser("map-patients", help="Attach verified patient IDs using a mapping CSV")
+    p_map.add_argument("--input", type=str, required=True, help="CSV containing sample_id")
+    p_map.add_argument("--mapping", type=str, required=True, help="CSV with sample_id,patient_id")
+    p_map.add_argument("--out", type=str, default="data/real/verified_training.csv")
+    p_map.set_defaults(func=_cmd_map_patients)
 
     # دستور آموزش مدل روی داده واقعی
     p_train = sub.add_parser("train", help="Train the model on a dataset")

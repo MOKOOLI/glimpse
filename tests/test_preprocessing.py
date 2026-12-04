@@ -25,3 +25,25 @@ def test_preprocess_preserves_metadata():
     out = preprocess(df)
     assert "label" in out.columns
     assert list(out["label"]) == [0, 1]
+
+def test_preprocess_handles_named_metabolites_and_preserves_missing_values():
+    df = pd.DataFrame({
+        "allo-isoleucine": [10.0, np.nan],
+        "valine": [5.0, 7.0],
+        "label": [1, 0],
+        "patient_id": ["p1", "p2"],
+    })
+    out = preprocess(df)
+    assert "allo-isoleucine" in out.columns
+    assert out["patient_id"].tolist() == ["p1", "p2"]
+    assert out["label"].tolist() == [1, 0]
+    assert np.isnan(out.loc[1, "allo-isoleucine"])
+    assert out.loc[0, "allo-isoleucine"] == 10.0
+    assert out.loc[0, "valine"] == 5.0
+
+
+def test_preprocess_rejects_empty_feature_matrix():
+    import pytest
+
+    with pytest.raises(ValueError, match="No numeric metabolite"):
+        preprocess(pd.DataFrame({"label": [0, 1], "patient_id": ["p1", "p2"]}))

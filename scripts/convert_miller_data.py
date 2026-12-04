@@ -103,10 +103,13 @@ print("=" * 60)
 print("SAVING")
 print("=" * 60)
 
-# فقط ستون‌های متابولیت + label
-meta_cols = ["label"]
-feature_cols = [c for c in pat_samples.columns if c not in meta_cols]
-final = pat_samples[feature_cols + meta_cols].copy()
+# Keep the published sample identifier for traceability. It is not assumed
+# to be a patient identifier: repeated samples require a verified mapping.
+final = pat_samples.copy()
+final.insert(0, "sample_id", final.index.astype(str))
+meta_cols = ["sample_id", "label"]
+feature_cols = [c for c in final.columns if c not in meta_cols]
+final = final[meta_cols + feature_cols].copy()
 final = final.fillna(0)
 
 print("Final shape:", final.shape)

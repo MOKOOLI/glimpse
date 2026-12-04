@@ -1,18 +1,23 @@
 {
-  "auc_mean": 1.0,
-  "auc_std": 0.0,
+  "auc_mean": 1,
+  "auc_std": 0,
   "auc_ci95": [
-    1.0,
-    1.0
+    1,
+    1
   ],
   "n_samples": 88,
   "n_features": 1203,
   "n_features_selected": 1203,
   "cv_scores": [
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0
-  ]
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "validation_status": "legacy_sample_level_unverified",
+  "cv_strategy": "StratifiedKFold (historical; not patient-grouped)",
+  "patient_level_split": false,
+  "clinical_use_allowed": false,
+  "validation_note": "Historical score is not a patient-independent estimate. The source conversion currently has sample IDs but no verified patient-to-sample mapping. Retrain only after supplying verified patient_id values and running StratifiedGroupKFold."
 }
