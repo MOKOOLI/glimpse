@@ -81,7 +81,7 @@ The Miller conversion script preserves the original `sample_id`, but does **not*
 
 ### Missing measurements
 
-Preprocessing operates on numeric metabolite columns, preserves metadata columns, and keeps missing values missing so that imputation happens inside each training fold. A missing measurement is not silently converted to a measured zero. The dashboard requires at least 80% feature coverage before generating a research score and supports a one-row CSV upload.
+Preprocessing distinguishes raw fixed-width `mz_*` spectra from already-quantified named-metabolite tables. Baseline correction, total-ion normalization, and log transform are applied only to raw binned spectra; named metabolite abundance tables are preserved rather than being subjected to an unverified second normalization. Metadata columns are preserved, and missing values stay missing for fold-local model imputation. A missing measurement is not silently converted to a measured zero. The dashboard requires at least 80% feature coverage before generating a research score and supports a one-row CSV upload.
 
 ### Research-only status
 
