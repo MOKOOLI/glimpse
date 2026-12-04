@@ -131,8 +131,29 @@ def main():
             placeholder="leucine=3.5, isoleucine=2.1, valine=1.8",
         )
 
+        st.caption(
+            "برای ورود عملی، یک فایل CSV تک‌ردیفی با نام ستون‌های منطبق بر ویژگی‌های مدل بارگذاری کنید. "
+            "شناسه مستقیم بیمار یا اطلاعات هویتی را در فایل قرار ندهید."
+        )
+        uploaded_csv = st.file_uploader("بارگذاری CSV یک نمونه", type=["csv"])
         user_values = {}
-        if text.strip():
+        if uploaded_csv is not None:
+            try:
+                uploaded_frame = pd.read_csv(uploaded_csv)
+                if len(uploaded_frame) != 1:
+                    raise ValueError("فایل باید دقیقاً یک ردیف نمونه داشته باشد.")
+                row = uploaded_frame.iloc[0]
+                user_values = {
+                    str(column): float(value)
+                    for column, value in row.items()
+                    if pd.notna(value) and str(column) in features
+                }
+                if not user_values:
+                    raise ValueError("هیچ ستون قابل تطبیقی با فهرست ویژگی‌های مدل پیدا نشد.")
+            except (ValueError, TypeError) as e:
+                st.error(f"خطا در فایل CSV: {e}")
+                user_values = {}
+        elif text.strip():
             try:
                 for pair in text.replace("\n", ",").split(","):
                     pair = pair.strip()
