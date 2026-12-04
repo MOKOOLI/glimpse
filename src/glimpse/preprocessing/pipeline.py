@@ -1,4 +1,4 @@
-"""Signal preprocessing for LC-HR-MS metabolite matrices."""
+"""Signal preprocessing for LC-HR-MS spectra and metabolite tables."""
 from __future__ import annotations
 
 import numpy as np
@@ -35,10 +35,11 @@ def log_transform(X: np.ndarray, offset: float = 1.0) -> np.ndarray:
 
 
 def preprocess(df: pd.DataFrame) -> pd.DataFrame:
-    """Normalize numeric metabolite columns without modifying labels or IDs.
+    """Apply spectral transforms only to binned raw m/z columns.
 
-    Missing measurements remain NaN for fold-local model imputation. Replacing
-    them with zero here would conflate an absent measurement with a true zero.
+    Already-identified metabolite tables (for example, named Miller biomarkers)
+    are preserved as supplied. Missing values remain NaN for fold-local model
+    imputation; a missing assay is never silently converted to a measured zero.
     """
     feature_cols = _feature_columns(df)
     if not feature_cols:
@@ -46,6 +47,12 @@ def preprocess(df: pd.DataFrame) -> pd.DataFrame:
     X = df[feature_cols].to_numpy(dtype=float)
     if np.isinf(X).any():
         raise ValueError("Metabolite matrix contains infinite values")
+
+    # Baseline/TIC transforms are for raw fixed-width m/z bins, not already
+    # quantified metabolite abundance tables.
+    if not all(column.startswith("mz_") for column in feature_cols):
+        return df.copy()
+
     X = baseline_correction(X)
     X = total_ion_normalize(X)
     X = log_transform(X)
