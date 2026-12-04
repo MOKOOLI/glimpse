@@ -48,7 +48,20 @@ def _cmd_extract(args: argparse.Namespace) -> None:
 
     # خواندن فایل لیبل‌ها (فرض بر این است که یک فایل CSV با ستون‌های filename و label است)
     labels_df = pd.read_csv(labels_file)
-    labels_dict = dict(zip(labels_df['filename'], labels_df['label']))
+    required = {"filename", "label"}
+    if not required.issubset(labels_df.columns):
+        raise ValueError("Labels CSV must contain filename and label columns")
+    if "patient_id" in labels_df.columns:
+        labels_dict = {
+            row["filename"]: {
+                "label": row["label"],
+                "patient_id": row["patient_id"],
+            }
+            for _, row in labels_df.iterrows()
+        }
+    else:
+        labels_dict = dict(zip(labels_df["filename"], labels_df["label"]))
+        print("WARNING: No patient_id mapping supplied; output cannot be used for patient-level training.")
     
     print(f"Found {len(labels_dict)} labels. Starting extraction...")
     df = build_dataset_from_directory(data_dir, labels_dict)
