@@ -76,6 +76,8 @@ def build_input_vector(
     idx = {name: i for i, name in enumerate(features)}
     for k in known:
         vec[idx[k]] = user_values[k]
+    if np.isinf(vec).any():
+        raise ValueError("مقادیر بی‌نهایت مجاز نیستند.")
     return vec.reshape(1, -1), unknown
 
 
@@ -146,7 +148,7 @@ def main():
                 user_values = {
                     str(column): float(value)
                     for column, value in row.items()
-                    if pd.notna(value) and str(column) in features
+                    if pd.notna(value) and str(column) not in {"sample_id", "patient_id", "filename", "label"}
                 }
                 if not user_values:
                     raise ValueError("هیچ ستون قابل تطبیقی با فهرست ویژگی‌های مدل پیدا نشد.")
