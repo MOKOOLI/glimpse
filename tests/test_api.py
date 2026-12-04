@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 from pydantic import ValidationError
+from fastapi import HTTPException
 
 from glimpse.api import main as api
 
