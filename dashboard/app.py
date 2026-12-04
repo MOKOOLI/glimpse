@@ -59,7 +59,7 @@ def build_input_vector(
     """
     ساخت بردار ورودی از دیکشنری {نام_متابولیت: مقدار}.
     اگر نامی با ویژگی‌های مدل نخواند، آن را نادیده می‌گیرد.
-    بقیه با 0 پر می‌شوند.
+    مقادیر گزارش‌نشده با NaN نگه داشته می‌شوند و در Pipeline آموزش‌دیده impute می‌شوند.
     """
     unknown = [k for k in user_values if k not in features]
     known = [k for k in user_values if k in features]
