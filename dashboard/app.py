@@ -191,7 +191,7 @@ def main():
 
                 if st.button("پیش‌بینی", type="primary", disabled=coverage < 0.80):
                     proba = model.predict_proba(input_vector)[:, 1][0]
-                    st.metric("احتمال بیماری", f"{proba:.3f}")
+                    st.metric("امتیاز ریسک پژوهشی (نه احتمال تشخیص)", f"{proba:.3f}")
                     log_prediction(risk_score=float(proba))
 
                     # SHAP برای توضیح
