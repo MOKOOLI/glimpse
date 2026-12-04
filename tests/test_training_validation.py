@@ -68,6 +68,7 @@ def test_train_records_patient_grouped_validation(tmp_path, monkeypatch):
             Path(path).write_text("{}")
 
     monkeypatch.setattr(trainer, "XGBClassifier", FakeXGB)
+    monkeypatch.setattr(trainer.joblib, "dump", lambda model, path: Path(path).write_bytes(b"test"))
     monkeypatch.setattr(trainer, "MODELS_DIR", tmp_path)
     monkeypatch.setattr(trainer, "MODEL_PATH", tmp_path / "model.joblib")
     monkeypatch.setattr(trainer, "XGB_JSON_PATH", tmp_path / "model.json")
