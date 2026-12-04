@@ -20,7 +20,10 @@ def _cmd_generate(args: argparse.Namespace) -> None:
     n, n_features = args.n, args.n_features
     mz_names = [f"mz_{i:04d}" for i in range(n_features)]
 
-    y = rng.integers(0, 2, size=n)
+    n_patients = (n + 1) // 2
+    patient_labels = rng.integers(0, 2, size=n_patients)
+    y = np.repeat(patient_labels, 2)[:n]
+    patient_ids = np.repeat(np.arange(n_patients), 2)[:n]
     X = rng.gamma(shape=2.0, scale=1.0, size=(n, n_features))
     signal_bins = [3, 17, 42, 88]
     for i, label in enumerate(y):
@@ -30,7 +33,7 @@ def _cmd_generate(args: argparse.Namespace) -> None:
 
     df = pd.DataFrame(X, columns=mz_names)
     df["label"] = y
-    df["patient_id"] = np.arange(n) // 2
+    df["patient_id"] = patient_ids
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
