@@ -68,7 +68,20 @@ def build_dataset_from_directory(directory_path: Path, labels: dict, mz_min: flo
             print(f"Warning: No label found for {file_path.name}. Skipping.")
             continue
             
-        row = {"filename": file_path.name, "label": labels[file_path.name]}
+        label_record = labels[file_path.name]
+        if isinstance(label_record, dict):
+            label = label_record["label"]
+            patient_id = label_record.get("patient_id")
+        else:
+            label = label_record
+            patient_id = None
+        row = {
+            "filename": file_path.name,
+            "sample_id": file_path.stem,
+            "label": label,
+        }
+        if patient_id is not None and str(patient_id).strip():
+            row["patient_id"] = str(patient_id).strip()
         row.update(dict(zip(feature_names, features)))
         data.append(row)
         
