@@ -47,26 +47,18 @@ def test_training_rejects_infinite_measurements():
 
 def test_train_records_patient_grouped_validation(tmp_path, monkeypatch):
     from pathlib import Path
-    from sklearn.base import BaseEstimator, ClassifierMixin
+    from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import Pipeline
     from sklearn.impute import SimpleImputer
     from sklearn.preprocessing import StandardScaler
     import glimpse.models.trainer as trainer
 
-    class FakeXGB(ClassifierMixin, BaseEstimator):
-        def fit(self, X, y):
-            self.classes_ = np.array([0, 1])
-            self.is_fitted_ = True
-            return self
-
-        def predict_proba(self, X):
-            probability = 1.0 / (1.0 + np.exp(-X[:, 0]))
-            return np.column_stack([1.0 - probability, probability])
+    class FakeXGB(LogisticRegression):
+        def __init__(self):
+            super().__init__(max_iter=200)
 
         def save_model(self, path):
             Path(path).write_text("{}")
-
-    monkeypatch.setattr(trainer, "XGBClassifier", FakeXGB)
     monkeypatch.setattr(trainer.joblib, "dump", lambda model, path: Path(path).write_bytes(b"test"))
     monkeypatch.setattr(trainer, "MODELS_DIR", tmp_path)
     monkeypatch.setattr(trainer, "MODEL_PATH", tmp_path / "model.joblib")
