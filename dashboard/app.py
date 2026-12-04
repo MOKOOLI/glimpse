@@ -111,8 +111,9 @@ def main():
         f"{metrics.get('auc_mean', 0):.3f}",
     )
     col2.metric(
-        "95% CI",
-        f"[{metrics.get('auc_ci95', [0, 0])[0]:.3f}, {metrics.get('auc_ci95', [0, 0])[1]:.3f}]",
+        "Fold AUC range" if metrics.get("auc_fold_range") else "Legacy range (not CI)",
+        f"[{metrics.get('auc_fold_range', metrics.get('auc_ci95', [0, 0]))[0]:.3f}, "
+        f"{metrics.get('auc_fold_range', metrics.get('auc_ci95', [0, 0]))[1]:.3f}]",
     )
     col3.metric("Features", metrics.get("n_features", len(features)))
 
