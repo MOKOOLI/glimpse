@@ -19,8 +19,8 @@ Rare metabolic disorders often take months to years to diagnose. Mass spectromet
 
 ### ✨ Key Features
 - **Explainable AI (XAI):** Every prediction is accompanied by SHAP-based feature attributions. No black boxes.
-- **Honest Evaluation:** Patient-level splitting (GroupKFold) to prevent data leakage.
-- **Production-Ready:** REST API (FastAPI), Interactive Dashboard (Streamlit), Docker support, and CI/CD.
+- **Leakage-aware validation:** Stratified patient-group splitting is enforced when verified patient IDs are available; training refuses to fabricate patient IDs from sample rows.
+- **Research prototype:** REST API (FastAPI), interactive dashboard (Streamlit), Docker-oriented deployment, and automated tests.
 - **Workflow Automation:** Integrated n8n workflow to send real-time alerts for high-risk cases.
 
 ---
@@ -70,3 +70,33 @@ Raw mzML/mzXML (or Tabular Peaks)
 - **Caveat:** Small single-center cohort (n=88). AUC = 1.0 is not expected on
   external cohorts. Clinical use requires external validation, which is not
   included here.
+
+## Validation and safe data handling
+
+### Patient-level split is mandatory
+
+The training command now requires a verified `patient_id` column. Multiple samples from one patient must share the same identifier and diagnosis. The model uses `StratifiedGroupKFold`; it checks that train/test folds do not share patient IDs and refuses conflicting labels or folds without both classes.
+
+The Miller conversion script preserves the original `sample_id`, but does **not** pretend that a sample identifier is a patient identifier. If the source data provider supplies a patient-to-sample mapping, join that verified mapping into the training CSV as `patient_id`. Without it, the training command intentionally stops.
+
+### Missing measurements
+
+Preprocessing operates on numeric metabolite columns, preserves metadata columns, and keeps missing values missing so that imputation happens inside each training fold. A missing measurement is not silently converted to a measured zero. The dashboard requires at least 80% feature coverage before generating a research score and supports a one-row CSV upload.
+
+### Research-only status
+
+The currently committed model metrics are historical sample-level results and are not patient-independent validation. The dashboard labels them accordingly. Do not interpret risk scores as diagnoses or use the prototype to guide clinical decisions. Do not upload directly identifiable patient information to the public demo.
+
+### Local development
+
+```bash
+python -m pip install -e ".[dev]"
+pytest -q
+```
+
+For patient-grouped training, the input CSV must include `label`, `patient_id`, and numeric metabolite columns:
+
+```bash
+python -m glimpse.cli train --input data/real/verified_training.csv
+```
+
