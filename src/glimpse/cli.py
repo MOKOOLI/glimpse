@@ -13,6 +13,7 @@ from glimpse.preprocessing.pipeline import preprocess
 from glimpse.features.engineering import build_features
 from glimpse.models.trainer import train, load_model
 from glimpse.preprocessing.extractor import build_dataset_from_directory
+from glimpse.data_mapping import apply_patient_mapping
 
 def _cmd_generate(args: argparse.Namespace) -> None:
     """Generate synthetic demo data (kept for quick testing)."""
@@ -74,6 +75,17 @@ def _cmd_extract(args: argparse.Namespace) -> None:
     df.to_csv(out_path, index=False)
     print(f"✅ Extracted real data from mzML files → {out_path}")
 
+def _cmd_map_patients(args: argparse.Namespace) -> None:
+    """Attach verified pseudonymous patient IDs to sample-level data."""
+    samples = pd.read_csv(args.input)
+    mapping = pd.read_csv(args.mapping)
+    mapped = apply_patient_mapping(samples, mapping)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    mapped.to_csv(out, index=False)
+    print(f"Added verified patient IDs for {len(mapped)} samples → {out}")
+
+
 def _prepare_dataframe(path: Path) -> pd.DataFrame:
     """Load and preprocess a dataset."""
     df = pd.read_csv(path)
@@ -131,6 +143,13 @@ def main(argv: list[str] | None = None) -> int:
     p_ext.add_argument("--labels-file", type=str, required=True, help="CSV file mapping filenames to labels")
     p_ext.add_argument("--out", type=str, default="data/real/real_dataset.csv")
     p_ext.set_defaults(func=_cmd_extract)
+
+    # اتصال شناسه بیمار فقط از فایل mapping تأییدشده؛ شناسه نمونه جایگزین patient_id نیست.
+    p_map = sub.add_parser("map-patients", help="Attach verified patient IDs using a mapping CSV")
+    p_map.add_argument("--input", type=str, required=True, help="CSV containing sample_id")
+    p_map.add_argument("--mapping", type=str, required=True, help="CSV with sample_id,patient_id")
+    p_map.add_argument("--out", type=str, default="data/real/verified_training.csv")
+    p_map.set_defaults(func=_cmd_map_patients)
 
     # دستور آموزش مدل روی داده واقعی
     p_train = sub.add_parser("train", help="Train the model on a dataset")
