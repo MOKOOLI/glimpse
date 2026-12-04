@@ -47,17 +47,16 @@ def test_training_rejects_infinite_measurements():
 
 def test_train_records_patient_grouped_validation(tmp_path, monkeypatch):
     from pathlib import Path
+    from sklearn.base import BaseEstimator, ClassifierMixin
     from sklearn.pipeline import Pipeline
     from sklearn.impute import SimpleImputer
     from sklearn.preprocessing import StandardScaler
     import glimpse.models.trainer as trainer
 
-    class FakeXGB:
-        def __init__(self, **kwargs):
-            self.classes_ = np.array([0, 1])
-
+    class FakeXGB(ClassifierMixin, BaseEstimator):
         def fit(self, X, y):
             self.classes_ = np.array([0, 1])
+            self.is_fitted_ = True
             return self
 
         def predict_proba(self, X):
